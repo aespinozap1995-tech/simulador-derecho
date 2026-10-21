@@ -7,11 +7,14 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "build": "node --check nexo/server.mjs && node --check nexo/public/app.js",
+    "start": "node nexo/server.mjs",
     "test": "npm run build && node --test tests/simulator.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "build:simulador": "next build",
+    "start:simulador": "next start",
+    "dev:nexo": "node --watch nexo/server.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

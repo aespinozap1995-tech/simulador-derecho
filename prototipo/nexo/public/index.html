@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu espacio de estudio jurídico</title>
+<meta name="description" content="Elige entre Nexo Legal, para estudiar leyes de Ecuador, y el Simulador de Derecho, para practicar tu examen final.">
+<script>
+// Aplicar el tema guardado antes de pintar la página.
+try {
+  const tema = JSON.parse(localStorage.getItem("nexo.v2") || "{}").tema;
+  if (tema === "light" || tema === "dark") document.documentElement.dataset.theme = tema;
+} catch {}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%225%22 y=%224%22 width=%2222%22 height=%2224%22 rx=%225%22 fill=%22%231C1F26%22/%3E%3Crect x=%229%22 y=%2210%22 width=%2214%22 height=%223%22 rx=%221.5%22 fill=%22%23fff%22/%3E%3Crect x=%229%22 y=%2216%22 width=%2210%22 height=%223%22 rx=%221.5%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&family=Instrument+Sans:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/estilos.css">
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

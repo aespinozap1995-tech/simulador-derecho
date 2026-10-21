@@ -31,3 +31,6 @@ Thumbs.db
 Desktop.ini
 .vscode/
 .idea/
+
+# Caché de ejecución del portal
+prototipo/nexo/data/cache/

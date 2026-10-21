@@ -1,3 +1,17 @@
+# Portal de estudio jurídico
+
+La página principal permite elegir entre Nexo Legal y el Simulador de Derecho. Ambas herramientas se sirven desde `prototipo/nexo/` con `npm start` ejecutado en `prototipo/`.
+
+## Render: conservar la configuración existente
+
+- Root Directory: `prototipo`
+- Build Command: `npm ci && npm run build`
+- Start Command: `npm start`
+
+El servidor admite `PORT`, como requiere Render. Incluye leyes, imágenes y explicaciones preparadas; no necesita una clave de IA para consultar el contenido. Los intentos guardados de la aplicación anterior se migran al abrir el simulador, conservando los originales.
+
+La implementación original de Next.js se conserva; puede compilarse con `npm run build:simulador` y ejecutarse con `npm run start:simulador`.
+
 # Simulador de examen final — Carrera de Derecho
 
 Proyecto académico y aplicación beta de un simulador de exámenes para seis asignaturas de la carrera de Derecho.
