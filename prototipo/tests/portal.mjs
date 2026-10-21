@@ -25,7 +25,7 @@ await context.route('**/api/explicar', route => route.fulfill({ status: 404, jso
 const page = await context.newPage();
 const errors = [], remoteSimulator = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('request', r => { if (r.url().includes('simulador-derecho-k0l4.onrender.com')) remoteSimulator.push(r.url()); });
+page.on('request', r => { const url = new URL(r.url()); if (url.hostname === 'simulador-derecho-k0l4.onrender.com' && url.origin !== new URL(base).origin) remoteSimulator.push(r.url()); });
 const noOverflow = async label => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Desbordamiento: ${label}`);
 const capture = async name => { if (output) await page.screenshot({ path: path.join(output, `${name}.png`), fullPage: true }); };
 const memory = () => page.evaluate(() => JSON.parse(localStorage.getItem('nexo.v2') || '{}'));
