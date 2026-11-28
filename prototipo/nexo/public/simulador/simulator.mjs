@@ -8,7 +8,8 @@ const previousDraftKey = "simulador-derecho-activo";
 const historyKey = "simulador-derecho-intentos";
 const root = document.querySelector("#app");
 const themeButton = document.querySelector("#tema-simulador");
-const darkPreference = matchMedia("(prefers-color-scheme: dark)");
+const simulatorThemeKey = "simulador-derecho-tema";
+const modeIcon = finalMode ? "portal-examen-final.webp" : "portal-asignaturas.webp";
 document.title = `${title} · Derecho`;
 
 const previousSubjects = [
@@ -19,13 +20,21 @@ const previousSubjects = [
   { code: "DER106", name: "Historia y Filosofía del Derecho" },
   { code: "C10", name: "Investigación" },
 ];
-const icons = {
-  landmark: '<path d="m3 10 9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 18h18M2 22h20"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><ellipse cx="12" cy="12" rx="4" ry="9"/>',
-  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5zM4 6.5v13M8 7h8M8 11h6"/>',
-  scales: '<path d="M12 3v17M7 20h10M4 7h16M4 7l-2 7h4l-2-7Zm16 0-2 7h4l-2-7Z"/>',
-  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/>',
+const subjectIcons = {
+  constitucional: "sim-constitucional.webp",
+  internacional: "sim-internacional.webp",
+  "derechos-humanos": "sim-derechos-humanos.webp",
+  sistemas: "sim-sistemas.webp",
+  sujetos: "sim-sujetos.webp",
 };
+
+function illustration(file, className) {
+  return `<img class="${className}" src="/img/${file}" alt="" width="96" height="96">`;
+}
+
+function subjectIcon(code) {
+  return Object.hasOwn(subjectIcons, code) ? subjectIcons[code] : "portal-asignaturas.webp";
+}
 
 let subjects = [];
 let bank = [];
@@ -83,8 +92,7 @@ function migratePreviousAttempts() {
 }
 
 function setTheme() {
-  const theme = storage("nexo.v2", {}).tema;
-  const dark = theme === "dark" || (theme !== "light" && darkPreference.matches);
+  const dark = storage(simulatorThemeKey, "light") === "dark";
   document.body.classList.toggle("dusk", dark);
   document.body.classList.toggle("font-small", state.font === "small");
   document.body.classList.toggle("font-large", state.font === "large");
@@ -101,9 +109,8 @@ function setTheme() {
 }
 
 function toggleTheme() {
-  localStorage.setItem("nexo.v2", JSON.stringify({
-    ...storage("nexo.v2", {}), tema: document.body.classList.contains("dusk") ? "light" : "dark",
-  }));
+  const nextTheme = document.body.classList.contains("dusk") ? "light" : "dark";
+  localStorage.setItem(simulatorThemeKey, JSON.stringify(nextTheme));
   setTheme();
 }
 
@@ -172,11 +179,11 @@ function renderHome() {
         <button type="button" class="btn primary" id="startFinal">Empezar examen final</button></section>`
     : `<section class="subjects" aria-label="Asignaturas">${subjects.map(subject => `
         <button type="button" class="subject" data-subject="${subject.code}">
-          <svg viewBox="0 0 24 24" aria-hidden="true">${icons[subject.icon] || icons.book}</svg>
+          ${illustration(subjectIcon(subject.code), "subject-icon")}
           <span><strong>${esc(subject.name)}</strong><em>${subject.total} preguntas disponibles</em></span>
-          <span class="arrow" aria-hidden="true">›</span>
         </button>`).join("")}</section>`;
-  root.innerHTML = `<header class="top"><div class="title"><h1>${title}</h1><p>Segundo semestre</p></div></header>
+  root.innerHTML = `<header class="top"><div class="title">${illustration(modeIcon, "mode-icon")}
+    <h1>${title}</h1><p>Segundo semestre</p></div></header>
     <main class="home">
       ${message ? `<p class="home-notice" role="alert">${esc(message)}</p>` : ""}
       ${saved}${options}
@@ -323,7 +330,7 @@ function renderExam(focusQuestion = false) {
     : "";
   root.innerHTML = `<section class="exam${finalMode ? " final-exam" : ""}">
     <header class="exam-head">
-      <button class="exam-brand" id="homeBtn"><strong>${title}</strong></button>
+      <button class="exam-brand" id="homeBtn">${illustration(modeIcon, "mode-icon")}<strong>${title}</strong></button>
       <div class="identity"><small>Asignatura</small><strong>${esc(subjectName(q))}</strong></div>
       <div class="tools">
         <div class="toolset" aria-label="Tamaño de letra">${["small", "medium", "large"].map((font, i) => `
@@ -352,7 +359,7 @@ function renderExam(focusQuestion = false) {
       <article class="panel">
         ${paused}
         <div ${state.paused ? "inert" : ""}>
-          <div class="labels"><span class="current-subject">${esc(subjectName(q))}</span><span>Pregunta ${state.index + 1} de ${state.questions.length}</span></div>
+          <div class="labels"><span class="current-subject">${illustration(subjectIcon(q.subject_code), "subject-icon")}${esc(subjectName(q))}</span><span>Pregunta ${state.index + 1} de ${state.questions.length}</span></div>
           <h1 class="prompt" tabindex="-1">${esc(q.prompt)}</h1>
           ${state.tips && q.tip ? `<details class="tip"><summary>Consejo</summary><p>${esc(q.tip)}</p></details>` : ""}
           <div id="answerArea">${answerMarkup(q, done)}</div>
@@ -574,6 +581,7 @@ function finishExam() {
   localStorage.removeItem(state.activeKey);
   state.screen = "results";
   root.innerHTML = `<main class="results"><section class="result-card">
+    ${illustration(finalMode ? modeIcon : subjectIcon(state.subject.code), "mode-icon")}
     <small>Intento finalizado</small><h1>${esc(result.subject)}</h1>
     <div class="score-circle"><strong>${result.percentage}%</strong><span>${score} de ${total} correctas</span></div>
     <p>Tiempo empleado <b>${formatTime(state.seconds)}</b>. Resultado guardado en este navegador.</p>
@@ -590,7 +598,6 @@ function finishExam() {
 button("volver-portal", saveBeforeLeaving);
 button("ir-nexo", saveBeforeLeaving);
 themeButton.onclick = toggleTheme;
-darkPreference.addEventListener("change", setTheme);
 addEventListener("resize", revealCurrentQuestion);
 addEventListener("pagehide", saveBeforeLeaving);
 addEventListener("pageshow", event => {

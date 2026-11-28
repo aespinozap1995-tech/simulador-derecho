@@ -78,12 +78,21 @@ try {
   await page.locator(".portal-tarjeta").first().waitFor();
   assert.equal((await read("nexo.v2")).ultimo, "constitucion:2");
 
+  const landingBackground = await page.locator(".portal").evaluate(element => getComputedStyle(element).backgroundImage);
   await openPractice();
   await page.locator(".subject").first().waitFor();
+  assert.equal(await page.locator("body").evaluate(element => getComputedStyle(element).backgroundImage), landingBackground);
   assert.equal(await page.locator(".subject").count(), bank.subjects.length);
+  const subjectIcons = await page.locator(".subject img").evaluateAll(async images => {
+    await Promise.all(images.map(image => image.decode()));
+    return images.map(image => image.naturalWidth);
+  });
+  assert.equal(subjectIcons.length, bank.subjects.length);
+  assert(subjectIcons.every(width => width > 0));
   for (const width of [1366, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     await noOverflow(`Asignaturas a ${width}px`);
+    if ([1366, 390].includes(width)) await capture(`simulador-asignaturas-${width}`);
   }
   await page.setViewportSize({ width: 1366, height: 1000 });
   await page.locator('[data-subject="constitucional"]').click();
@@ -104,13 +113,20 @@ try {
   await page.locator("#resumeBtn").click();
   assert.deepEqual((await read(draft)).answers, practice.answers);
   await page.locator("#tema-simulador").click();
+  assert.equal(await read("simulador-derecho-tema"), "dark");
   await page.locator("#ir-nexo").click();
   await page.locator(".law-card-3d").first().waitFor();
   assert.equal((await read(draft)).paused, true);
-  assert.equal(await page.locator(".hero-actions .cambiar-tema").getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator(".hero-actions .cambiar-tema").getAttribute("aria-pressed"), "false");
   await page.locator(".hero-actions .volver-inicio").click();
 
   await openFinal();
+  await page.locator("#startFinal").waitFor();
+  assert.equal(await page.locator("#tema-simulador").getAttribute("aria-pressed"), "true");
+  await page.locator("#tema-simulador").click();
+  assert.equal(await page.locator("body").evaluate(element => getComputedStyle(element).backgroundImage), landingBackground);
+  await page.locator(".title .mode-icon").evaluate(image => image.decode());
+  await capture("simulador-examen-inicio");
   await page.locator("#startFinal").click();
   const first = await read(final);
   assert.equal(first.questionIds.length, 40);
@@ -138,6 +154,8 @@ try {
   await page.locator(".score-circle").waitFor();
   assert.equal((await read(history))[0].score, 0);
   assert.equal((await read(history))[0].total, 40);
+  await page.locator(".result-card .mode-icon").evaluate(image => image.decode());
+  await capture("simulador-examen-resultados");
   assert.equal(await read(final), null);
   await page.locator("#repeatResult").click();
   await page.locator(".prompt").waitFor();

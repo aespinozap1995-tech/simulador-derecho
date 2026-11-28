@@ -103,12 +103,9 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
   padding: 36px 40px;
   display: grid;
   align-items: center;
-  color: #252744;
+  color: var(--pastel-tinta);
   font-family: 'Plus Jakarta Sans', var(--ui);
-  background:
-    radial-gradient(ellipse at 0% 0%, #fff2d9, transparent 60%),
-    radial-gradient(ellipse at 100% 100%, #e5ecff, transparent 62%),
-    #fbeef2;
+  background: var(--pastel-fondo);
 }
 .portal-tarjetas {
   width: min(1120px, 100%);
@@ -135,9 +132,9 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
   box-shadow: 0 12px 24px rgb(76 60 112 / .085);
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
-.portal-tarjeta--nexo { --portal-superficie: #faf7ff; --portal-borde: #ded4ef; }
-.portal-tarjeta--asignaturas { --portal-superficie: #f4fdf8; --portal-borde: #cde4dc; }
-.portal-tarjeta--final { --portal-superficie: #fff7fa; --portal-borde: #efd6e1; }
+.portal-tarjeta--nexo { --portal-superficie: var(--pastel-lila); --portal-borde: var(--pastel-lila-borde); }
+.portal-tarjeta--asignaturas { --portal-superficie: var(--pastel-menta); --portal-borde: var(--pastel-menta-borde); }
+.portal-tarjeta--final { --portal-superficie: var(--pastel-rosa); --portal-borde: var(--pastel-rosa-borde); }
 .portal-tarjeta:hover { transform: translateY(-3px); border-color: #a99bc9; box-shadow: 0 16px 28px rgb(76 60 112 / .13); }
 .portal-tarjeta:focus-visible { outline: 3px solid #6263a9; outline-offset: 4px; }
 .portal-ilustracion {

@@ -1,0 +1,15 @@
+:root {
+  --pastel-fondo:
+    radial-gradient(ellipse at 0% 0%, #fff2d9, transparent 60%),
+    radial-gradient(ellipse at 100% 100%, #e5ecff, transparent 62%),
+    #fbeef2;
+  --pastel-tinta: #252744;
+  --pastel-lila: #faf7ff;
+  --pastel-lila-borde: #ded4ef;
+  --pastel-menta: #f4fdf8;
+  --pastel-menta-borde: #cde4dc;
+  --pastel-rosa: #fff7fa;
+  --pastel-rosa-borde: #efd6e1;
+  --pastel-azul: #f3f7ff;
+  --pastel-marfil: #fffaf0;
+}
