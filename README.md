@@ -1,38 +1,29 @@
 # Portal de estudio jurídico
 
-La página principal permite elegir entre Nexo Legal y el Simulador de Derecho. Ambas herramientas se sirven desde `prototipo/nexo/` con `npm start` ejecutado en `prototipo/`.
+En la portada del sitio hay tres accesos:
 
-## Render: conservar la configuración existente
+- **Nexo Legal** para consultar leyes y explicaciones.
+- **Simulador por asignaturas** para elegir una materia y cuántas preguntas practicar.
+- **Simulador examen final** para resolver 40 preguntas sin repetir en un intento. Cada asignatura disponible aparece en un bloque identificado. Con cinco asignaturas, cada bloque tiene de 7 a 9 preguntas elegidas al azar.
 
-- Root Directory: `prototipo`
-- Build Command: `npm ci && npm run build`
-- Start Command: `npm start`
+Los dos modos usan el banco del segundo semestre y guardan el progreso por separado en el navegador. Legislación Social I aparecerá en el catálogo cuando se incorpore su banco. Desde la práctica por asignaturas también se puede continuar un intento del primer semestre que ya estuviera guardado en el mismo navegador.
 
-El servidor admite `PORT`, como requiere Render. Incluye leyes, imágenes y explicaciones preparadas; no necesita una clave de IA para consultar el contenido. Los intentos guardados de la aplicación anterior se migran al abrir el simulador, conservando los originales.
+## Ejecutar el portal
 
-La implementación original de Next.js se conserva; puede compilarse con `npm run build:simulador` y ejecutarse con `npm run start:simulador`.
+Desde `prototipo`, usa `npm start`. El servidor arranca en `http://localhost:3000` y acepta la variable `PORT`. Requiere Node 22.13.0 o posterior.
 
-# Simulador de examen final — Carrera de Derecho
-
-Proyecto académico y aplicación beta de un simulador de exámenes para seis asignaturas de la carrera de Derecho.
-
-La aplicación desplegable se encuentra en `prototipo/`. Consulta su README para ejecutar y desplegar el simulador.
-
-## Versión individual sin instalación
-
-El archivo `simulador-examen-final.html` contiene la interfaz y el banco de preguntas completo. Puede copiarse a otra computadora y abrirse con doble clic, sin servidor ni conexión a internet.
-
-Para reconstruirlo después de actualizar el banco:
-
-```bash
-node scripts/build_standalone.mjs
-```
-
-## Render
+Para el servicio existente en Render:
 
 - Root Directory: `prototipo`
 - Build Command: `npm ci && npm run build`
 - Start Command: `npm start`
-- Node: `22.13.0` o posterior
 
-Los PDF y las fuentes originales se mantienen fuera del repositorio.
+## Actualizar el banco
+
+Desde la raíz del repositorio, ejecuta `node scripts/import_second_semester.mjs "ruta/al/Segundo semestre"`. El importador busca un banco Markdown dentro de `Simuladores` en cada asignatura y genera `prototipo/nexo/public/simulador/preguntas-segundo.json`. Ejecuta `npm test` desde `prototipo` para validar el banco y la composición del examen final.
+
+Los PDF de origen se conservan fuera del repositorio.
+
+## Archivo del primer semestre
+
+El simulador original de Next.js puede compilarse con `npm run build:simulador` y ejecutarse con `npm run start:simulador` desde `prototipo`. El archivo `simulador-examen-final.html` corresponde a esa versión y se puede abrir sin conexión. Para reconstruir ese archivo, ejecuta `node scripts/build_standalone.mjs` desde la raíz del repositorio.

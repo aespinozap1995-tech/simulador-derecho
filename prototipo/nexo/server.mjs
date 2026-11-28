@@ -115,7 +115,12 @@ const servidor = http.createServer(async (req, res) => {
   try {
     if (req.method === "GET") {
       if (p === "/") return archivo(res, path.join(RAIZ, "public", "index.html"), req);
-      if (p === "/simulador" || p === "/simulador/") return archivo(res, path.join(RAIZ, "public", "simulador", "index.html"), req);
+      if (["/simulador", "/simulador/", "/simulador/examen-final", "/simulador/examen-final/"].includes(p)) {
+        return archivo(res, path.join(RAIZ, "public", "simulador", "index.html"), req);
+      }
+      if (p === "/simulador/preguntas-primer.json") {
+        return archivo(res, path.join(RAIZ, "..", "public", "questions.json"), req);
+      }
       if (p === "/vendor/cytoscape.min.js") return archivo(res, path.join(RAIZ, "node_modules", "cytoscape", "dist", "cytoscape.min.js"), req);
       if (p === "/api/estado") return enviar(res, 200, { ia: !!CLAVE, modelo: CLAVE ? MODELO : null, leyes: corpus.leyes.size, articulos: corpus.articulos.size, explicaciones: cuantasExplicaciones(), conExplicacion: conExplicacion() });
       if (/^\/data\/[\w-]+\.json$/.test(p)) return archivo(res, path.join(DIR_DATOS, path.basename(p)), req);

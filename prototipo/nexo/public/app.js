@@ -160,31 +160,22 @@ function portal() {
   document.title = "Tu espacio de estudio jurídico";
   const libro = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12c-6-5-13-5-19-3v28c6-2 13-2 19 3 6-5 13-5 19-3V9c-6-2-13-2-19 3Z"/><path d="M24 12v28M11 17c3-1 5 0 7 1m-7 6c3-1 5 0 7 1m12-7c2-1 4-2 7-1m-7 8c2-1 4-2 7-1"/></svg>';
   const examen = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 9H9v34h30V9h-7M18 5h12v8H18zM26 22h7m-7 11h7M14 22l3 3 5-6m-8 14 3 3 5-6"/></svg>';
+  const asignaturas = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="14" height="14" rx="3"/><rect x="27" y="7" width="14" height="14" rx="3"/><rect x="7" y="27" width="14" height="14" rx="3"/><rect x="27" y="27" width="14" height="14" rx="3"/></svg>';
   app.innerHTML = `<div class="portal">
-    <header class="portal-nav">
-      <a class="portal-marca" href="#/" aria-label="Inicio de estudio jurídico"><span class="portal-logo" aria-hidden="true">N</span><span>Estudio jurídico<small>Derecho · Ecuador</small></span></a>
-      ${botonTema()}
-    </header>
-    <section class="portal-presentacion" aria-labelledby="portal-titulo">
-      <p class="portal-eyebrow">UN ESPACIO PARA APRENDER</p>
-      <h1 id="portal-titulo">Lee, comprende<br>y pon a prueba lo que sabes.</h1>
-      <p>Elige cómo quieres estudiar hoy. Tus leyes y tu práctica, en un mismo lugar.</p>
-    </section>
-    <section class="portal-tarjetas" aria-label="Herramientas de estudio">
+    <nav class="portal-tarjetas" aria-label="Herramientas de estudio">
       <a class="portal-tarjeta" href="#/nexo">
-        <div class="portal-tarjeta-cab"><span class="portal-ilustracion">${libro}</span><span class="portal-numero">01 / CONSULTA</span></div>
-        <h2>Nexo Legal</h2><p>Explora las leyes de Ecuador artículo por artículo, con explicaciones sencillas y conexiones entre normas.</p>
-        <ul class="portal-detalles"><li>Lectura de leyes</li><li>Explicaciones y ejemplos</li></ul>
-        <span class="portal-entrar">Entrar a Nexo Legal <span aria-hidden="true">↗</span></span>
+        <span class="portal-ilustracion">${libro}</span>
+        <h2>Nexo Legal</h2>
       </a>
       <a class="portal-tarjeta" href="/simulador/">
-        <div class="portal-tarjeta-cab"><span class="portal-ilustracion">${examen}</span><span class="portal-numero">02 / PRÁCTICA</span></div>
-        <h2>Simulador de Derecho</h2><p>Practica por asignatura, resuelve preguntas y revisa tus resultados para preparar el examen final.</p>
-        <ul class="portal-detalles"><li>6 asignaturas</li><li>Intentos y resultados</li></ul>
-        <span class="portal-entrar">Entrar al simulador <span aria-hidden="true">↗</span></span>
+        <span class="portal-ilustracion">${asignaturas}</span>
+        <h2>Simulador por asignaturas</h2>
       </a>
-    </section>
-    <footer class="portal-pie"><span>Dos formas de estudiar. Un mismo objetivo.</span><span>A tu ritmo, desde cualquier dispositivo.</span></footer>
+      <a class="portal-tarjeta" href="/simulador/examen-final/">
+        <span class="portal-ilustracion">${examen}</span>
+        <h2>Simulador examen final</h2>
+      </a>
+    </nav>
   </div>`;
   scrollTo(0, 0);
 }

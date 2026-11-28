@@ -1,141 +1,183 @@
-// Integración en navegador contra el servidor real. Requiere Playwright.
-// NEXO_URL apunta al servidor ya iniciado; NEXO_CAPTURAS es opcional.
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
+// Browser integration against a running portal. Requires Playwright.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
-const base = process.env.NEXO_URL || 'http://localhost:3000';
-const output = process.env.NEXO_CAPTURAS;
-if (output) fs.mkdirSync(output, { recursive: true });
-for (const route of ['/', '/simulador/', '/simulador', '/simulador/portal.css']) {
+const { chromium } = require("playwright");
+const base = process.env.NEXO_URL || "http://localhost:3000";
+const captures = process.env.NEXO_CAPTURAS;
+if (captures) await mkdir(captures, { recursive: true });
+for (const route of ["/", "/simulador", "/simulador/", "/simulador/examen-final", "/simulador/examen-final/", "/simulador/portal.css", "/simulador/simulator.mjs", "/simulador/exam.mjs"]) {
   const response = await fetch(base + route);
   assert.equal(response.status, 200, `HTTP ${route}`);
 }
-console.log('OK HTTP: portal y simulador servidos por la misma aplicación.');
 if (process.env.NEXO_EXPLICACIONES) {
-  const state = await (await fetch(base + '/api/estado')).json();
-  assert.equal(state.explicaciones, Number(process.env.NEXO_EXPLICACIONES), 'Las explicaciones preparadas llegan al despliegue');
+  const status = await (await fetch(base + "/api/estado")).json();
+  assert.equal(status.explicaciones, Number(process.env.NEXO_EXPLICACIONES));
 }
-const browser = await chromium.launch({ headless: true, ...(process.env.NEXO_BROWSER_EXECUTABLE ? { executablePath: process.env.NEXO_BROWSER_EXECUTABLE } : {}) });
-const context = await browser.newContext({ viewport: { width: 1366, height: 1000 }, colorScheme: 'light', reducedMotion: 'reduce' });
-// La prueba no genera explicaciones ni consulta servicios de IA.
-await context.route('**/api/explicar', route => route.fulfill({ status: 404, json: { sinExplicacion: true } }));
+const bank = await (await fetch(base + "/simulador/preguntas-segundo.json")).json();
+const old = await (await fetch(base + "/simulador/preguntas-primer.json")).json();
+const byId = new Map(bank.questions.map(question => [question.id, question]));
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.NEXO_BROWSER_EXECUTABLE ? { executablePath: process.env.NEXO_BROWSER_EXECUTABLE } : {}),
+});
+const context = await browser.newContext({ viewport: { width: 1366, height: 1000 }, colorScheme: "light", reducedMotion: "reduce" });
+await context.route("**/api/explicar", route => route.fulfill({ status: 404, json: { sinExplicacion: true } }));
 const page = await context.newPage();
-const errors = [], remoteSimulator = [];
-page.on('pageerror', e => errors.push(e.message));
-page.on('request', r => { const url = new URL(r.url()); if (url.hostname === 'simulador-derecho-k0l4.onrender.com' && url.origin !== new URL(base).origin) remoteSimulator.push(r.url()); });
-const noOverflow = async label => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Desbordamiento: ${label}`);
-const capture = async name => { if (output) await page.screenshot({ path: path.join(output, `${name}.png`), fullPage: true }); };
-const memory = () => page.evaluate(() => JSON.parse(localStorage.getItem('nexo.v2') || '{}'));
-const attempt = () => page.evaluate(() => JSON.parse(localStorage.getItem('simulador-derecho-activo') || 'null'));
+const errors = [];
+page.on("pageerror", error => errors.push(error.message));
+const read = key => page.evaluate(key => JSON.parse(localStorage.getItem(key) || "null"), key);
+const draft = "simulador-derecho-s2-asignaturas";
+const final = "simulador-derecho-s2-final";
+const legacy = "simulador-derecho-activo";
+const history = "simulador-derecho-intentos";
+const capture = name => captures ? page.screenshot({ path: join(captures, name + ".png"), fullPage: true }) : undefined;
+const noOverflow = async label => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label);
+const card = label => page.getByRole("link", { name: label, exact: true });
+const openPractice = () => card("Simulador por asignaturas").click();
+const openFinal = () => card("Simulador examen final").click();
+const answerFirst = async () => {
+  await page.locator(".option").first().click();
+  await page.locator("#submitBtn").click();
+  await page.locator(".feedback .answer-line").first().waitFor();
+};
+
 try {
   await page.goto(base);
-  assert.equal(await page.locator('.portal-tarjeta').count(), 2);
-  for (const theme of ['light', 'dark']) {
-    const isDark = await page.locator('.cambiar-tema').getAttribute('aria-pressed') === 'true';
-    if (isDark !== (theme === 'dark')) await page.locator('.cambiar-tema').click();
+  for (const theme of ["dark", "light"]) {
+    await card("Nexo Legal").click();
+    await page.locator(".law-card-3d").first().waitFor();
+    assert.equal(await page.locator(".law-card-3d").count(), 8);
+    const toggle = page.locator(".hero-actions .cambiar-tema");
+    if ((await toggle.getAttribute("aria-pressed") === "true") !== (theme === "dark")) await toggle.click();
+    await page.locator(".hero-actions .volver-inicio").click();
+    await page.locator(".portal-tarjeta").first().waitFor();
+    const texts = ["Nexo Legal", "Simulador por asignaturas", "Simulador examen final"];
+    assert.deepEqual(await page.locator(".portal-tarjeta").allTextContents().then(items => items.map(item => item.trim())), texts);
+    assert.deepEqual((await page.locator("#app").innerText()).split("\n").map(line => line.trim()).filter(Boolean), texts);
     for (const width of [1366, 820, 390, 320]) {
       await page.setViewportSize({ width, height: 1000 });
-      await noOverflow(`portal ${theme} ${width}`);
-      if ([1366, 390].includes(width)) await capture(`portal-${theme}-${width}`);
+      await noOverflow(`Portada ${theme} a ${width}px`);
+      if ([1366, 390].includes(width)) await capture(`portada-${theme}-${width}`);
     }
+    await page.setViewportSize({ width: 1366, height: 1000 });
   }
-  await page.setViewportSize({ width: 1366, height: 1000 });
-  await page.locator('.portal-tarjeta[href="#/nexo"]').click();
-  await page.locator('.law-card-3d').first().waitFor();
-  assert.equal(await page.locator('.law-card-3d').count(), 8);
+
+  await card("Nexo Legal").click();
   await page.locator('.law-card-3d[data-ley="constitucion"]').click();
-  await page.locator('.texto').waitFor();
-  await page.locator('#sig').click();
-  await page.waitForURL('**/#/constitucion:2');
-  await page.waitForFunction(() => document.querySelector('.item.actual')?.dataset.art === 'constitucion:2');
-  assert.equal((await memory()).ultimo, 'constitucion:2');
-  await page.locator('.herramientas-lectura .volver-inicio').click();
-  await page.locator('.portal-tarjeta').first().waitFor();
+  await page.locator(".texto").waitFor();
+  await page.locator("#sig").click();
+  await page.waitForURL("**/#/constitucion:2");
+  await page.waitForFunction(() => document.querySelector(".item.actual")?.dataset.art === "constitucion:2");
+  assert.equal((await read("nexo.v2")).ultimo, "constitucion:2");
+  await page.locator(".herramientas-lectura .volver-inicio").click();
   await page.reload();
-  assert.equal(await page.locator('.portal-tarjeta').count(), 2, 'La memoria no debe saltarse el portal');
-  assert.equal((await memory()).ultimo, 'constitucion:2');
-  await page.locator('.portal-tarjeta[href="/simulador/"]').click();
-  await page.locator('.subject').first().waitFor();
-  assert.equal(await page.locator('.subject').count(), 6);
-  assert.equal(await page.locator('#question-data').evaluate(el => JSON.parse(el.textContent).questions.filter(q => q.active).length), 898);
-  assert.equal(await page.locator('body').evaluate(el => el.classList.contains('dusk')), true, 'Tema compartido al entrar');
-  await page.locator('#tema-simulador').click();
-  assert.equal((await memory()).tema, 'light');
-  assert.equal(await page.locator('body').evaluate(el => el.classList.contains('dusk')), false);
+  await page.locator(".portal-tarjeta").first().waitFor();
+  assert.equal((await read("nexo.v2")).ultimo, "constitucion:2");
+
+  await openPractice();
+  await page.locator(".subject").first().waitFor();
+  assert.equal(await page.locator(".subject").count(), bank.subjects.length);
   for (const width of [1366, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
-    await noOverflow(`simulador ${width}`);
+    await noOverflow(`Asignaturas a ${width}px`);
   }
   await page.setViewportSize({ width: 1366, height: 1000 });
-  await page.locator('.subject[data-subject="DER101"]').click();
+  await page.locator('[data-subject="constitucional"]').click();
   await page.locator('[data-count="10"]').click();
-  await page.locator('.prompt').waitFor();
-  // Contestar una pregunta sin depender del orden aleatorio del banco.
-  for (let i = 0; i < 10 && !(await page.locator('.option').count()); i++) await page.locator(`.qgrid [data-index="${i}"]`).click();
-  if (await page.locator('.option').count()) await page.locator('.option').first().click();
-  const before = await attempt();
-  assert.equal(before.questionIds.length, 10);
-  assert(Object.keys(before.answers).length > 0, 'Se registra la respuesta');
-  await page.locator('#ir-nexo').click();
-  await page.locator('.law-card-3d').first().waitFor();
-  const saved = await attempt();
-  assert.equal(saved.paused, true, 'Salir a Nexo pausa el intento');
-  assert.deepEqual(saved.answers, before.answers);
-  assert.equal(saved.index, before.index);
-  assert.equal((await memory()).ultimo, 'constitucion:2', 'Se conserva la memoria de lectura');
-  assert.equal(await page.locator('.cambiar-tema').getAttribute('aria-pressed'), 'false');
-  await page.locator('.hero-actions .volver-inicio').click();
-  await page.locator('.portal-tarjeta[href="/simulador/"]').click();
-  await page.locator('#resumeBtn').click();
-  assert.deepEqual((await attempt()).answers, before.answers);
-  assert.equal((await attempt()).index, before.index);
-  assert.equal((await attempt()).paused, false);
-  await page.locator('#tema-simulador').click();
-  assert.equal((await attempt()).theme, 'dusk');
-  await page.locator('#volver-portal').click();
-  await page.locator('.portal-tarjeta').first().waitFor();
-  assert.equal((await attempt()).paused, true, 'Volver al portal también guarda y pausa');
-  assert.equal(await page.locator('.cambiar-tema').getAttribute('aria-pressed'), 'true');
-  await page.locator('.portal-tarjeta[href="/simulador/"]').click();
-  await page.locator('#resumeBtn').click();
-  await page.locator('#finishSideBtn').click();
-  await page.locator('.score-circle').waitFor();
-  assert.equal(await attempt(), null);
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('simulador-derecho-intentos')).length), 1);
-  await capture('simulador-resultado');
-  await page.locator('#volver-portal').click();
-  await page.locator('.portal-tarjeta[href="#/nexo"]').click();
-  await page.locator('.btn-nav-capsule').click();
-  await page.waitForURL('**/#/constitucion:2');
-  // Compatibilidad con los datos guardados por la aplicación anterior de Next.js.
-  await page.goto(base + '/simulador/');
-  await page.locator('.subject').first().waitFor();
-  const legacy = await page.evaluate(() => {
-    const ids = JSON.parse(document.querySelector('#question-data').textContent).questions.filter(q => q.active && q.subject_code === 'DER101').slice(0, 2).map(q => q.id);
-    for (const key of ['simulador-derecho-activo', 'simulador-derecho-intentos', 'simulador-derecho-migracion-v1']) localStorage.removeItem(key);
-    const old = { version: 1, subjectCode: 'DER101', questionIds: ids, questionIndex: 1, answers: { 0: 'A' }, submitted: { 0: true }, secondsElapsed: 123, isPaused: true, tipsEnabled: false, feedbackEnabled: true, fontSize: 'large', theme: 'dusk' };
-    localStorage.setItem('aula-juridica-active-attempt', JSON.stringify(old));
-    localStorage.setItem('aula-juridica-attempts', JSON.stringify([{ id: 'anterior', subject: 'DER101', subjectName: 'Introducción al Derecho', date: '2026-10-21', score: 8, total: 10, percentage: 80 }]));
-    return old;
-  });
-  await page.reload();
-  await page.locator('#resumeBtn').waitFor();
-  const migrated = await attempt();
-  assert.equal(migrated.index, 1);
-  assert.equal(migrated.seconds, 123);
-  assert.equal(migrated.answers[legacy.questionIds[0]], 'A');
-  assert.equal(migrated.submitted[legacy.questionIds[0]], true);
-  assert.equal(migrated.paused, true);
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('simulador-derecho-intentos'))[0].subject), 'Introducción al Derecho');
-  await page.locator('#resumeBtn').click();
-  assert.equal((await attempt()).index, 1);
-  assert(await page.evaluate(() => !!localStorage.getItem('aula-juridica-active-attempt')), 'Los datos originales se conservan');
-  assert.deepEqual(errors, [], 'Sin errores JavaScript');
-  assert.deepEqual(remoteSimulator, [], 'El simulador funciona sin el sitio anterior de Render');
-  console.log('OK: dos herramientas, temas, lectura, examen, pausa, recuperación, historial y migración de Next.js; sin errores JavaScript.');
+  await answerFirst();
+  const practice = await read(draft);
+  assert.equal(practice.questionIds.length, 10);
+  assert(practice.questionIds.every(id => byId.get(id).subject_code === "constitucional"));
+  await page.locator("#pauseBtn").click();
+  await page.locator("#continueOverlay").waitFor();
+  assert.equal((await read(draft)).paused, true);
+  await page.locator("#continueOverlay").click();
+  await page.locator("#saveExitBtn").click();
+  await page.locator('[data-subject="internacional"]').click();
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.locator('[data-count="10"]').click();
+  assert.deepEqual((await read(draft)).questionIds, practice.questionIds);
+  await page.locator("#resumeBtn").click();
+  assert.deepEqual((await read(draft)).answers, practice.answers);
+  await page.locator("#tema-simulador").click();
+  await page.locator("#ir-nexo").click();
+  await page.locator(".law-card-3d").first().waitFor();
+  assert.equal((await read(draft)).paused, true);
+  assert.equal(await page.locator(".hero-actions .cambiar-tema").getAttribute("aria-pressed"), "true");
+  await page.locator(".hero-actions .volver-inicio").click();
+
+  await openFinal();
+  await page.locator("#startFinal").click();
+  const first = await read(final);
+  assert.equal(first.questionIds.length, 40);
+  assert.equal(new Set(first.questionIds).size, 40);
+  const codes = first.questionIds.map(id => byId.get(id).subject_code);
+  assert.deepEqual(codes.filter((code, i) => code !== codes[i - 1]), bank.subjects.map(subject => subject.code));
+  assert.deepEqual(await page.locator(".qgrid-subject").allTextContents(), bank.subjects.map(subject => subject.name));
+  for (const subject of bank.subjects) {
+    const i = codes.indexOf(subject.code);
+    await page.locator(`.qgrid [data-index="${i}"]`).click();
+    assert.equal(await page.locator(".current-subject").innerText(), subject.name);
+  }
+  for (const width of [1366, 820, 390, 320]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await noOverflow(`Examen final a ${width}px`);
+    if ([1366, 390].includes(width)) await capture(`examen-final-${width}`);
+  }
+  await page.setViewportSize({ width: 1366, height: 1000 });
+  await page.locator("#volver-portal").click();
+  await openFinal();
+  await page.locator("#resumeBtn").click();
+  assert.deepEqual((await read(final)).questionIds, first.questionIds);
+  assert.deepEqual((await read(draft)).questionIds, practice.questionIds);
+  await page.locator("#finishSideBtn").click();
+  await page.locator(".score-circle").waitFor();
+  assert.equal((await read(history))[0].score, 0);
+  assert.equal((await read(history))[0].total, 40);
+  assert.equal(await read(final), null);
+  await page.locator("#repeatResult").click();
+  await page.locator(".prompt").waitFor();
+  assert.notDeepEqual((await read(final)).questionIds, first.questionIds);
+  await page.locator("#volver-portal").click();
+
+  await openPractice();
+  await page.locator("#resumeBtn").click();
+  await page.locator("#finishSideBtn").click();
+  await page.locator(".score-circle").waitFor();
+  await page.locator("#homeResult").click();
+  const match = bank.questions.find(question => question.question_type === "matching");
+  const matchingSubjectTotal = bank.questions.filter(question => question.subject_code === match.subject_code).length;
+  await page.locator(`[data-subject="${match.subject_code}"]`).click();
+  await page.locator(`[data-count="${matchingSubjectTotal}"]`).click();
+  const matchIndex = (await read(draft)).questionIds.indexOf(match.id);
+  await page.locator(`.qgrid [data-index="${matchIndex}"]`).click();
+  for (const { left, right } of match.answer.pairs) {
+    await page.getByRole("combobox", { name: left, exact: true }).selectOption(right);
+  }
+  await page.locator("#submitBtn").click();
+  assert.match(await page.locator(".feedback").innerText(), /¡Correcto!/);
+  await page.locator("#finishSideBtn").click();
+
+  const ids = old.questions.filter(item => item.active && item.subject_code === "DER101" && item.question_type === "single_choice").slice(0, 2).map(item => item.id);
+  await page.evaluate(ids => {
+    localStorage.removeItem("simulador-derecho-migracion-v1");
+    localStorage.setItem("aula-juridica-active-attempt", JSON.stringify({
+      version: 1, subjectCode: "DER101", questionIds: ids, questionIndex: 1, answers: { 0: "A" },
+      submitted: { 0: true }, secondsElapsed: 123,
+    }));
+  }, ids);
+  await page.goto(base + "/simulador/");
+  await page.locator("#resumeLegacyBtn").click();
+  assert.match(await page.locator(".current-subject").innerText(), /Introducción al Derecho/);
+  assert.equal((await read(legacy)).answers[ids[0]], "A");
+  assert.equal((await read(legacy)).submitted[ids[0]], true);
+  assert(await read("aula-juridica-active-attempt"));
+  assert.deepEqual(errors, [], "Sin errores JavaScript");
+  console.log("OK: tres accesos, lectura de Nexo Legal, dos modos, bloques de 40, guardado, calificación, correspondencias y migración.");
 } finally {
   await browser.close();
 }
