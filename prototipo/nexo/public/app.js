@@ -158,21 +158,18 @@ function portal() {
   observadorExplicacion.disconnect();
   delete document.documentElement.dataset.ley;
   document.title = "Tu espacio de estudio jurídico";
-  const libro = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12c-6-5-13-5-19-3v28c6-2 13-2 19 3 6-5 13-5 19-3V9c-6-2-13-2-19 3Z"/><path d="M24 12v28M11 17c3-1 5 0 7 1m-7 6c3-1 5 0 7 1m12-7c2-1 4-2 7-1m-7 8c2-1 4-2 7-1"/></svg>';
-  const examen = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 9H9v34h30V9h-7M18 5h12v8H18zM26 22h7m-7 11h7M14 22l3 3 5-6m-8 14 3 3 5-6"/></svg>';
-  const asignaturas = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="14" height="14" rx="3"/><rect x="27" y="7" width="14" height="14" rx="3"/><rect x="7" y="27" width="14" height="14" rx="3"/><rect x="27" y="27" width="14" height="14" rx="3"/></svg>';
   app.innerHTML = `<div class="portal">
     <nav class="portal-tarjetas" aria-label="Herramientas de estudio">
-      <a class="portal-tarjeta" href="#/nexo">
-        <span class="portal-ilustracion">${libro}</span>
+      <a class="portal-tarjeta portal-tarjeta--nexo" href="#/nexo">
+        <img class="portal-ilustracion" src="/img/portal-nexo-legal.webp" alt="" width="384" height="384">
         <h2>Nexo Legal</h2>
       </a>
-      <a class="portal-tarjeta" href="/simulador/">
-        <span class="portal-ilustracion">${asignaturas}</span>
+      <a class="portal-tarjeta portal-tarjeta--asignaturas" href="/simulador/">
+        <img class="portal-ilustracion" src="/img/portal-asignaturas.webp" alt="" width="384" height="384">
         <h2>Simulador por asignaturas</h2>
       </a>
-      <a class="portal-tarjeta" href="/simulador/examen-final/">
-        <span class="portal-ilustracion">${examen}</span>
+      <a class="portal-tarjeta portal-tarjeta--final" href="/simulador/examen-final/">
+        <img class="portal-ilustracion" src="/img/portal-examen-final.webp" alt="" width="384" height="384">
         <h2>Simulador examen final</h2>
       </a>
     </nav>
