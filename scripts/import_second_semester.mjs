@@ -19,9 +19,14 @@ function importQuestion(id, block, subjectCode) {
   const prompt = block.trimStart().split(/\r?\n\r?\n/, 1)[0];
   if (!prompt) throw new Error(`Falta el enunciado de ${id}.`);
 
-  const externalSource = /^\*Verificación externa\.\* .+\[([^\]]+)\]\((https:\/\/[^)]+)\)$/m.exec(block);
+  const externalSource = /^(?:\*Fuente\.\* |\*Verificación externa\.\* .+)\[([^\]]+)\]\((https:\/\/[^)]+)\)$/m.exec(block);
   const source = externalSource && { title: externalSource[1], url: externalSource[2] };
-  const fields = { id, subject_code: subjectCode, prompt, ...(source && { answer_source: source }) };
+  const explanation = /^\*\*Explicación\.\*\* (.+)$/m.exec(block)?.[1];
+  const fields = {
+    id, subject_code: subjectCode, prompt,
+    ...(source && { answer_source: source }),
+    ...(explanation && { explanation }),
+  };
 
   const correct = /^\*\*Respuesta correcta\.\*\* ([A-E])\. (.+)$/m.exec(block);
   if (correct) {

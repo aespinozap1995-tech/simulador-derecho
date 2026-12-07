@@ -4,7 +4,7 @@ En la portada del sitio hay tres accesos:
 
 - **Nexo Legal** para consultar leyes y explicaciones.
 - **Simulador por asignaturas** para elegir una materia y cuántas preguntas practicar.
-- **Simulador examen final** para resolver 40 preguntas sin repetir en un intento. Cada asignatura disponible aparece en un bloque identificado. Con las seis asignaturas actuales, los bloques tienen de 5 a 8 preguntas elegidas al azar. El bloque de Legislación Social I usa las cinco preguntas disponibles.
+- **Simulador examen final** para resolver 40 preguntas sin repetir en un intento. Cada asignatura disponible aparece en un bloque identificado. Con las seis asignaturas actuales, los bloques tienen de 5 a 8 preguntas elegidas al azar del banco de cada asignatura.
 
 Los dos modos usan el banco del segundo semestre y guardan el progreso por separado en el navegador. Desde la práctica por asignaturas también se puede continuar un intento del primer semestre que ya estuviera guardado en el mismo navegador.
 
