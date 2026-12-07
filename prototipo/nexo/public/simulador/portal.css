@@ -129,6 +129,7 @@ img { display: block; max-width: 100%; }
 }
 .subject[data-subject="internacional"] { background: var(--azul); }
 .subject[data-subject="derechos-humanos"] { background: var(--rosa); }
+.subject[data-subject="legislacion-social"] { background: var(--marfil); }
 .subject[data-subject="sistemas"] { background: var(--marfil); }
 .subject[data-subject="sujetos"] { background: var(--menta); }
 .subject:hover, .counts button:hover { border-color: var(--accent); }

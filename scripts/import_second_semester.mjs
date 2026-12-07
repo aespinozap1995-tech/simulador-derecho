@@ -23,10 +23,10 @@ function importQuestion(id, block, subjectCode) {
   const source = externalSource && { title: externalSource[1], url: externalSource[2] };
   const fields = { id, subject_code: subjectCode, prompt, ...(source && { answer_source: source }) };
 
-  const correct = /^\*\*Respuesta correcta\.\*\* ([A-D])\. (.+)$/m.exec(block);
+  const correct = /^\*\*Respuesta correcta\.\*\* ([A-E])\. (.+)$/m.exec(block);
   if (correct) {
-    const options = [...block.matchAll(/^- ([A-D])\. (.+)$/gm)].map(([, id, text]) => ({ id, text }));
-    if (options.map(o => o.id).join("") !== "ABCD" || options.find(o => o.id === correct[1])?.text !== correct[2]) {
+    const options = [...block.matchAll(/^- ([A-E])\. (.+)$/gm)].map(([, id, text]) => ({ id, text }));
+    if (!/^ABCDE?$/.test(options.map(o => o.id).join("")) || options.find(o => o.id === correct[1])?.text !== correct[2]) {
       throw new Error(`Opciones o clave inconsistentes en ${id}.`);
     }
     return { ...fields, question_type: "single_choice", options, answer: { option_ids: [correct[1]] } };

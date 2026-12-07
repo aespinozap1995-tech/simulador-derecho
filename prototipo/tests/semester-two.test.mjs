@@ -18,7 +18,7 @@ test("second semester items use unique IDs and supported questions", () => {
       assert.equal(new Set(item.answer.pairs.map(pair => pair.right)).size, item.answer.pairs.length);
     } else {
       assert.equal(item.question_type, "single_choice");
-      assert.equal(item.options.map(option => option.id).join(""), "ABCD");
+      assert.match(item.options.map(option => option.id).join(""), /^ABCDE?$/);
       assert.equal(item.answer.option_ids.length, 1);
       assert(item.options.some(option => option.id === item.answer.option_ids[0]));
     }

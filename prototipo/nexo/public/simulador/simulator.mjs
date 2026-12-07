@@ -24,6 +24,7 @@ const subjectIcons = {
   constitucional: "sim-constitucional.webp",
   internacional: "sim-internacional.webp",
   "derechos-humanos": "sim-derechos-humanos.webp",
+  "legislacion-social": "sim-legislacion-social.webp",
   sistemas: "sim-sistemas.webp",
   sujetos: "sim-sujetos.webp",
 };

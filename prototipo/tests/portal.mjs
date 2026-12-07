@@ -95,6 +95,20 @@ try {
     if ([1366, 390].includes(width)) await capture(`simulador-asignaturas-${width}`);
   }
   await page.setViewportSize({ width: 1366, height: 1000 });
+  await page.locator('[data-subject="legislacion-social"]').click();
+  await page.locator('[data-count="5"]').click();
+  const legislation = await read(draft);
+  assert.equal(legislation.questionIds.length, 5);
+  assert(legislation.questionIds.every(id => byId.get(id).subject_code === "legislacion-social"));
+  const fifthChoice = legislation.questionIds.findIndex(id => byId.get(id).answer.option_ids[0] === "E");
+  await page.locator(`.qgrid [data-index="${fifthChoice}"]`).click();
+  await page.locator('[data-option="E"]').click();
+  await page.locator("#submitBtn").click();
+  assert.match(await page.locator(".feedback").innerText(), /¡Correcto!/);
+  await page.locator("#finishSideBtn").click();
+  assert.equal((await read(history))[0].score, 1);
+  await page.locator("#homeResult").click();
+
   await page.locator('[data-subject="constitucional"]').click();
   await page.locator('[data-count="10"]').click();
   await answerFirst();
@@ -133,6 +147,7 @@ try {
   assert.equal(new Set(first.questionIds).size, 40);
   const codes = first.questionIds.map(id => byId.get(id).subject_code);
   assert.deepEqual(codes.filter((code, i) => code !== codes[i - 1]), bank.subjects.map(subject => subject.code));
+  assert.equal(codes.filter(code => code === "legislacion-social").length, 5);
   assert.deepEqual(await page.locator(".qgrid-subject").allTextContents(), bank.subjects.map(subject => subject.name));
   for (const subject of bank.subjects) {
     const i = codes.indexOf(subject.code);
